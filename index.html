@@ -156,8 +156,8 @@ p.mnote{margin:-4px 0 10px;max-width:78ch}
     <dl>
       <dt>차비20/차비10</dt><dd>번호이동이면 판매점이 20만 원을, 기기변경이면 10만 원을 줍니다(앞이 번호이동, 뒤가 기기변경). '차비'는 손님이 받는 돈이에요.</dd>
       <dt>12/32</dt><dd>앞에 '차비'가 없으면 내는 돈입니다. 번호이동이면 12만 원, 기기변경이면 32만 원을 내고 삽니다. 단위는 만 원.</dd>
-      <dt>현금완납·공시지원금 기준</dt><dd>한 번에 내는 값이고, 통신사 지원금(공시지원금)을 받는 조건이에요. 이때는 선택약정 25% 요금할인을 함께 받지 못합니다. '선약 별도'는 선택약정 조건 가격이 따로 있다는 뜻.</dd>
-      <dt>SK 10.9 요금제 기준</dt><dd>월 109,000원 요금제를 일정 기간 써야 하는 조건이에요(KT 11~12, LG 11.5).</dd>
+      <dt>현금완납·공시지원금 기준</dt><dd>현금완납은 단말기값을 할부 없이 한 번에 내는 값이고, 공시지원금 기준은 통신사 지원금(지금 이름은 공통지원금)을 받는 조건이에요. 이때는 선택약정 25% 요금할인을 함께 받지 못합니다. '선약 별도'는 선택약정으로 가입하는 조건의 가격이 따로 있다는 뜻.</dd>
+      <dt>SK 10.9 요금제 기준</dt><dd>월 109,000원 요금제를 일정 기간 써야 하는 조건이에요. 기준 요금제는 통신사·기종·판매점·시기마다 달라요.</dd>
       <dt>할부 이자 5.9%</dt><dd>현금완납이 아니라 할부로 하면 연 5.9% 할부 수수료가 붙습니다.</dd>
       <dt>365일 이내 기변 +7</dt><dd>가입 1년이 안 된 회선으로 기기변경하면 7만 원을 더 냅니다. 'DC카드 미연결 +3'은 제휴카드를 안 만들면 3만 원 더.</dd>
     </dl>
@@ -206,7 +206,7 @@ p.mnote{margin:-4px 0 10px;max-width:78ch}
           <select id="sjDisc"><option value="gongsi">공시지원금 (요금 할인 없음)</option><option value="sel">선택약정 25% (시세표 '선약' 가격일 때)</option></select></div>
       </div>
       <div style="display:grid;gap:12px;min-width:0">
-        <div class="row"><label for="highPlan">조건 요금제 (월, 원)<small>SK 109,000 / KT 11~12만 / LG 115,000</small></label><input type="text" inputmode="numeric" id="highPlan" data-money></div>
+        <div class="row"><label for="highPlan">조건 요금제 (월, 원)<small>시세표의 요금제 기준(예: 10.9 = 월 109,000원). 통신사·기종·판매점마다 다름</small></label><input type="text" inputmode="numeric" id="highPlan" data-money></div>
         <div class="row"><label for="highMonths">조건 요금제 유지 (개월)</label><input type="text" inputmode="numeric" id="highMonths"></div>
         <div class="row"><label for="plan2">두 번째 조건 요금제 (월, 원)<small>조건 기간 뒤에 '이 요금제 이상'을 더 유지해야 할 때(예: 43,000원 12개월). 평소 요금제가 더 비싸면 평소 요금제로 계산. 없으면 0</small></label><input type="text" inputmode="numeric" id="plan2" data-money></div>
         <div class="row"><label for="plan2Months">두 번째 조건 유지 (개월)</label><input type="text" inputmode="numeric" id="plan2Months"></div>
