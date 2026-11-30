@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>휴대폰 실구매가 비교 - 성지 vs 자급제 계산기</title>
+<meta name="description" content="성지 시세표의 조건(고가 요금제 유지, 부가서비스, 차비)을 넣으면 같은 기간 실제로 내는 돈을 자급제+선택약정, 자급제+알뜰폰과 나란히 계산하는 무료 계산기.">
+<meta property="og:title" content="휴대폰 실구매가 비교 - 성지 vs 자급제 계산기">
+<meta property="og:description" content="고가 요금제·부가서비스 조건까지 넣어 24개월 총비용을 자급제와 비교하고, 성지와 같아지는 자급제폰 가격을 알려 줘요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://henmoogi.github.io/phone-real-cost/">
+<meta property="og:image" content="https://henmoogi.github.io/phone-real-cost/og-image.png">
+<meta property="og:locale" content="ko_KR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* layout: 결과 요약(세 가지 총비용) → 시세표 읽는 법 → 조건 입력(공통·성지·자급제) → 항목별 내역 → 가정. 휴대폰에서는 한 줄, 넓으면 입력 두 단 */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#17202B; --muted:#5A6573; --line:#DCE1E7; --soft:#EEF1F4;
+  --sj:#B8501A; --sj-bg:#FBEDE4; --jg:#1F5FA8; --jg-bg:#E6EFF9; --mv:#2D7650; --mv-bg:#E4F2E9;
+  --good:#2D7650; --warn:#9A5B00; --bad:#B3261E;
+  --font-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161B; --surface:#1B2027; --ink:#E7ECF1; --muted:#9AA6B3; --line:#2C333C; --soft:#222932;
+    --sj:#F08A55; --sj-bg:#3A2418; --jg:#6EA8E8; --jg-bg:#18283B; --mv:#6CC48F; --mv-bg:#17301F;
+    --good:#6CC48F; --warn:#E5A84A; --bad:#F2867D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161B; --surface:#1B2027; --ink:#E7ECF1; --muted:#9AA6B3; --line:#2C333C; --soft:#222932;
+  --sj:#F08A55; --sj-bg:#3A2418; --jg:#6EA8E8; --jg-bg:#18283B; --mv:#6CC48F; --mv-bg:#17301F;
+  --good:#6CC48F; --warn:#E5A84A; --bad:#F2867D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+.wrap>*,.grid2>*{min-width:0}
+h1{font-size:clamp(24px,5vw,30px);line-height:1.25;margin:0;text-wrap:balance;letter-spacing:-.02em}
+.lede{margin:6px 0 0;color:var(--muted);max-width:62ch}
+h2{font-size:17px;margin:0 0 12px;letter-spacing:-.01em}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+/* 요약 */
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;display:grid;gap:4px;position:relative}
+.card .tag{font-size:12px;font-weight:600;letter-spacing:.02em}
+.card.sj .tag{color:var(--sj)} .card.jg .tag{color:var(--jg)} .card.mv .tag{color:var(--mv)}
+.card .total{font-family:var(--font-num);font-size:clamp(18px,4.4vw,24px);font-weight:600;line-height:1.2;word-break:keep-all}
+.card .sub{font-size:12px;color:var(--muted)}
+.card .badge{justify-self:start;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--mv-bg);color:var(--good)}
+.card.best{border-width:2px}
+.card.sj.best{border-color:var(--sj)} .card.jg.best{border-color:var(--jg)} .card.mv.best{border-color:var(--mv)}
+@media (max-width:640px){.summary{grid-template-columns:1fr}}
+.verdict{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.verdict p{margin:0}
+.verdict .be{font-size:13px;color:var(--muted)}
+
+/* 패널 */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.panel.sj{border-top:4px solid var(--sj)} .panel.jg{border-top:4px solid var(--jg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center}
+.row label{font-size:14px}
+.row.stack{grid-template-columns:1fr;gap:6px}
+.row small,.hint{display:block;font-size:12px;color:var(--muted);line-height:1.45}
+input[type=text],select{width:100%;font:inherit;font-family:var(--font-num);font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:right;min-width:0}
+select{font-family:var(--font-body);text-align:left}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--jg);outline-offset:1px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;background:var(--soft)}
+.seg input{accent-color:var(--sj)}
+.subhead{font-size:13px;font-weight:600;color:var(--muted);margin:4px 0 -4px;letter-spacing:.02em}
+.addon{display:grid;grid-template-columns:minmax(0,1fr) 110px 64px;gap:8px;align-items:center}
+.addon input[type=text].name{text-align:left;font-family:var(--font-body)}
+.addon .h{font-size:12px;color:var(--muted)}
+.sheet{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sheet input{flex:1;min-width:120px;text-align:left;font-family:var(--font-body)}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.primary{background:var(--sj);border-color:var(--sj);color:var(--surface)}
+.msg{font-size:12px;min-height:1.2em;color:var(--muted)}
+.msg.err{color:var(--bad)}
+
+/* 시세표 읽는 법 */
+details.legend{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+details.legend summary{cursor:pointer;font-weight:600}
+.legend dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12px 0 0;font-size:14px}
+.legend dt{font-family:var(--font-num);color:var(--sj);white-space:nowrap}
+.legend dd{margin:0;min-width:0}
+
+/* 내역 표 */
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;color:var(--muted);font-weight:600}
+thead th.sj{color:var(--sj)} thead th.jg{color:var(--jg)} thead th.mv{color:var(--mv)}
+td.n{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700;border-bottom:none}
+.flow{font-size:13px;color:var(--muted);margin:8px 12px 12px}
+
+/* 월별 비교 표 */
+p.mnote{margin:-4px 0 10px;max-width:78ch}
+.mtable{font-size:13px}
+.mtable th,.mtable td{padding:6px 8px;white-space:nowrap}
+.mtable thead th{text-align:right}
+.mtable thead tr.grp th{text-align:center;font-size:12px;border-bottom:1px solid var(--line)}
+.mtable th.g-sj{background:var(--sj-bg);color:var(--sj)}
+.mtable th.g-jd,.mtable th.g-cum{background:var(--soft);color:var(--ink)}
+.mtable th.g-jg{background:var(--jg-bg);color:var(--jg)}
+.mtable th.g-mv{background:var(--mv-bg);color:var(--mv)}
+.mtable .mcol{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;box-shadow:inset -1px 0 var(--line)}
+.mtable tbody th{font-weight:500}
+.mtable .gs{border-left:1px solid var(--line)}
+.mtable td.s{font-weight:600}
+.mtable tr.switch td,.mtable tr.switch th{border-top:2px dashed var(--sj)}
+.mtable td.lead{font-weight:700}
+.mtable td.lead.A{color:var(--sj)} .mtable td.lead.B{color:var(--jg)} .mtable td.lead.C{color:var(--mv)}
+.mtable tr.total th,.mtable tr.total td{font-weight:700;border-top:2px solid var(--line)}
+
+.notes{font-size:13px;color:var(--muted);margin:0;padding-left:1.2em;display:grid;gap:4px;max-width:78ch}
+.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.example{display:inline-block;font-size:11px;font-weight:600;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.foot a{color:var(--jg)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>휴대폰 실구매가 비교</h1>
+    <p class="lede">'성지' 시세표의 조건(고가 요금제 몇 달, 부가서비스 유지)을 넣으면, 같은 기간 동안 실제로 내는 돈을 자급제폰과 나란히 계산합니다. 처음 숫자는 계산 방식을 보여 주는 가상의 예시예요. 받은 시세표와 실제 판매가로 바꿔 넣으세요.</p>
+  </header>
+
+  <section class="summary" aria-label="비교 결과">
+    <div class="card sj" id="cardA"><span class="tag">① 성지 구매</span><span class="total" id="totA">-</span><span class="sub" id="subA"></span><span class="badge" id="bestA" hidden>가장 적게 냄</span></div>
+    <div class="card jg" id="cardB"><span class="tag">② 자급제 + 같은 통신사 선택약정 25%</span><span class="total" id="totB">-</span><span class="sub" id="subB"></span><span class="badge" id="bestB" hidden>가장 적게 냄</span></div>
+    <div class="card mv" id="cardC"><span class="tag">③ 자급제 + 알뜰폰</span><span class="total" id="totC">-</span><span class="sub" id="subC"></span><span class="badge" id="bestC" hidden>가장 적게 냄</span></div>
+  </section>
+  <div class="verdict" aria-live="polite">
+    <p id="verdict"></p>
+    <p class="be" id="breakeven"></p>
+  </div>
+
+  <details class="legend">
+    <summary>시세표 읽는 법</summary>
+    <dl>
+      <dt>차비20/차비10</dt><dd>번호이동이면 판매점이 20만 원을, 기기변경이면 10만 원을 줍니다(앞이 번호이동, 뒤가 기기변경). '차비'는 손님이 받는 돈이에요.</dd>
+      <dt>12/32</dt><dd>앞에 '차비'가 없으면 내는 돈입니다. 번호이동이면 12만 원, 기기변경이면 32만 원을 내고 삽니다. 단위는 만 원.</dd>
+      <dt>현금완납·공시지원금 기준</dt><dd>한 번에 내는 값이고, 통신사 지원금(공시지원금)을 받는 조건이에요. 이때는 선택약정 25% 요금할인을 함께 받지 못합니다. '선약 별도'는 선택약정 조건 가격이 따로 있다는 뜻.</dd>
+      <dt>SK 10.9 요금제 기준</dt><dd>월 109,000원 요금제를 일정 기간 써야 하는 조건이에요(KT 11~12, LG 11.5).</dd>
+      <dt>할부 이자 5.9%</dt><dd>현금완납이 아니라 할부로 하면 연 5.9% 할부 수수료가 붙습니다.</dd>
+      <dt>365일 이내 기변 +7</dt><dd>가입 1년이 안 된 회선으로 기기변경하면 7만 원을 더 냅니다. 'DC카드 미연결 +3'은 제휴카드를 안 만들면 3만 원 더.</dd>
+    </dl>
+  </details>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="h-common">
+      <h2 id="h-common">공통</h2>
+      <div class="row"><label for="months">비교 기간 (개월)<small>보통 약정 기간인 24개월</small></label><input type="text" inputmode="numeric" id="months"></div>
+      <div class="row"><label for="basePlan">평소 쓸 통신사 요금제 (월, 원)<small>성지 조건 기간이 끝난 뒤 쓸 요금제, ② 자급제도 같은 요금제로 봄</small></label><input type="text" inputmode="numeric" id="basePlan" data-money></div>
+      <div class="row"><label for="selMonths">선택약정 기간 (개월)<small>12 또는 24</small></label><input type="text" inputmode="numeric" id="selMonths"></div>
+    </section>
+
+    <section class="panel jg" aria-labelledby="h-jg">
+      <h2 id="h-jg">자급제로 살 때 (②·③)</h2>
+      <div class="row"><label for="jgPrice">자급제폰 가격 (원)<small>온라인몰·가격비교 사이트에서 실제 결제할 값(카드 할인 반영)</small></label><input type="text" inputmode="numeric" id="jgPrice" data-money></div>
+      <div class="row"><label for="jgInst">할부 개월 (일시불은 0)</label><input type="text" inputmode="numeric" id="jgInst"></div>
+      <div class="row"><label for="jgRate">할부 이자율 (연 %)<small>무이자 할부면 0</small></label><input type="text" inputmode="decimal" id="jgRate"></div>
+      <div class="row"><label for="mvno">③ 알뜰폰 요금제 (월, 원)<span class="example">예시</span></label><input type="text" inputmode="numeric" id="mvno" data-money></div>
+      <div class="row"><label for="jgOther">유심·개통 비용 (원)</label><input type="text" inputmode="numeric" id="jgOther" data-money></div>
+    </section>
+  </div>
+
+  <section class="panel sj" aria-labelledby="h-sj">
+    <h2 id="h-sj">성지에서 살 때 (①)</h2>
+    <div>
+      <div class="sheet">
+        <label for="sheetCode" class="hint" style="flex-basis:100%">시세표 칸을 그대로 넣기 (예: 차비20/차비10, 12/32, 차비20)</label>
+        <input type="text" id="sheetCode" placeholder="차비20/차비10">
+        <select id="sheetPick" aria-label="번호이동 또는 기기변경" style="flex:0 0 auto;width:auto"><option value="0">번호이동 (앞 숫자)</option><option value="1">기기변경 (뒤 숫자)</option></select>
+        <button type="button" id="sheetApply" class="primary">단말 가격에 넣기</button>
+      </div>
+      <div class="msg" id="sheetMsg"></div>
+    </div>
+    <div class="grid2">
+      <div style="display:grid;gap:12px;min-width:0">
+        <div class="seg" role="radiogroup" aria-label="단말 가격 방향">
+          <label><input type="radio" name="dir" value="pay" id="dirPay"> 내는 돈</label>
+          <label><input type="radio" name="dir" value="receive" id="dirReceive"> 받는 돈(차비)</label>
+        </div>
+        <div class="row"><label for="sjPrice">단말 가격 (원)<small>현금완납 기준</small></label><input type="text" inputmode="numeric" id="sjPrice" data-money></div>
+        <div class="row"><label for="sjExtra">추가금 (원)<small>365일 이내 기변 +7만, 카드 미연결 +3만 등</small></label><input type="text" inputmode="numeric" id="sjExtra" data-money></div>
+        <div class="row"><label for="sjInst">할부 개월 (현금완납은 0)</label><input type="text" inputmode="numeric" id="sjInst"></div>
+        <div class="row"><label for="sjRate">할부 이자율 (연 %)</label><input type="text" inputmode="decimal" id="sjRate"></div>
+        <div class="row stack"><label for="sjDisc">요금 할인</label>
+          <select id="sjDisc"><option value="gongsi">공시지원금 (요금 할인 없음)</option><option value="sel">선택약정 25% (시세표 '선약' 가격일 때)</option></select></div>
+      </div>
+      <div style="display:grid;gap:12px;min-width:0">
+        <div class="row"><label for="highPlan">조건 요금제 (월, 원)<small>SK 109,000 / KT 11~12만 / LG 115,000</small></label><input type="text" inputmode="numeric" id="highPlan" data-money></div>
+        <div class="row"><label for="highMonths">조건 요금제 유지 (개월)</label><input type="text" inputmode="numeric" id="highMonths"></div>
+        <div class="row"><label for="plan2">두 번째 조건 요금제 (월, 원)<small>조건 기간 뒤에 '이 요금제 이상'을 더 유지해야 할 때(예: 43,000원 12개월). 평소 요금제가 더 비싸면 평소 요금제로 계산. 없으면 0</small></label><input type="text" inputmode="numeric" id="plan2" data-money></div>
+        <div class="row"><label for="plan2Months">두 번째 조건 유지 (개월)</label><input type="text" inputmode="numeric" id="plan2Months"></div>
+        <div class="row"><label for="lost">번호이동으로 잃는 할인 (월, 원)<small>가족·인터넷 결합 할인 등. 없으면 0</small></label><input type="text" inputmode="numeric" id="lost" data-money></div>
+        <div class="row"><label for="penalty">요금제 변경 위약금·차액정산 (원)<small>계약서에 있으면 입력</small></label><input type="text" inputmode="numeric" id="penalty" data-money></div>
+        <div class="row"><label for="sjOther">유심·기타 비용 (원)</label><input type="text" inputmode="numeric" id="sjOther" data-money></div>
+      </div>
+    </div>
+    <p class="subhead">의무 부가서비스</p>
+    <div class="addon"><span class="h">이름</span><span class="h">월 요금(원)</span><span class="h">개월</span></div>
+    <div class="addon"><input type="text" class="name" id="ad1n" aria-label="부가서비스 1 이름"><input type="text" inputmode="numeric" id="ad1f" data-money aria-label="부가서비스 1 월 요금"><input type="text" inputmode="numeric" id="ad1m" aria-label="부가서비스 1 개월"></div>
+    <div class="addon"><input type="text" class="name" id="ad2n" aria-label="부가서비스 2 이름"><input type="text" inputmode="numeric" id="ad2f" data-money aria-label="부가서비스 2 월 요금"><input type="text" inputmode="numeric" id="ad2m" aria-label="부가서비스 2 개월"></div>
+    <div class="addon"><input type="text" class="name" id="ad3n" aria-label="부가서비스 3 이름"><input type="text" inputmode="numeric" id="ad3f" data-money aria-label="부가서비스 3 월 요금"><input type="text" inputmode="numeric" id="ad3m" aria-label="부가서비스 3 개월"></div>
+  </section>
+
+  <section aria-labelledby="h-detail">
+    <h2 id="h-detail">항목별 내역</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>항목</th><th class="sj">① 성지</th><th class="jg">② 자급제+선택약정</th><th class="mv">③ 자급제+알뜰폰</th></tr></thead>
+        <tbody id="detail"></tbody>
+      </table>
+      <p class="flow" id="flow"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-month">
+    <h2 id="h-month">월별 비교</h2>
+    <p class="hint mnote" id="monthNote"></p>
+    <div class="tablewrap">
+      <table class="mtable">
+        <thead id="mhead"></thead>
+        <tbody id="mbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-notes">
+    <h2 id="h-notes">계산 가정</h2>
+    <ul class="notes">
+      <li>세 경우 모두 같은 휴대폰을 갖게 되므로, 나중에 팔 때의 가치는 같다고 보고 넣지 않았습니다.</li>
+      <li>선택약정 요금할인(지금 25%)은 통신사 지원금(공시지원금)을 받지 않은 사람에게 주는 혜택입니다(전기통신사업법 제32조의11). 그래서 ① 공시지원금 조건은 약정 기간 내내 요금 할인이 없습니다. 시세표의 '선약' 가격처럼 판매점 지원과 선택약정을 함께 받는 조건은 '요금 할인'에서 선택약정을 고르세요.</li>
+      <li>지원금에는 보통 약정(예: 24개월)이 붙어, 기간 안에 해지하거나 번호를 옮기면 위약금이 생길 수 있습니다. 조건 기간 전에 요금제를 내리면 차액정산이 붙을 수 있어요. 계약서 조건을 확인해 위 칸에 넣으세요.</li>
+      <li>요금은 부가세가 포함된 표시 요금 기준입니다. 개통 달의 일할 계산, 데이터 초과 요금, 통신사 멤버십은 넣지 않았습니다.</li>
+      <li>할부 이자는 매달 같은 금액을 갚는 방식(원리금균등)으로 계산했습니다.</li>
+      <li>지원금(차비·페이백)과 지급 조건, 할부원금, 요금제·부가서비스의 의무 이용기간과 해지·변경 조건, 위약금은 계약서에 적어야 합니다(전기통신사업법 제32조의15, 시행령 제37조의15). 말로만 약속하고 주지 않는 피해가 있으니 계약서에 있는지 확인하세요.</li>
+    </ul>
+  </section>
+
+  <div class="foot">
+    <button type="button" id="reset">예시 값으로 되돌리기</button>
+    <span>개인이 만든 비공식 계산 도구입니다. 결과는 참고용이며 실제 조건은 계약서로 확인하세요. 입력값은 이 기기 브라우저에만 저장되고 어디로도 보내지 않습니다. <a href="https://github.com/henmoogi/phone-real-cost">소스 보기(GitHub)</a></span>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var KEY = 'phonecost-v1';
+// 예시: 계산 방식을 보여 주는 가상의 숫자(특정 판매점·기종의 시세가 아님)
+var EXAMPLE = {
+  months:'24', basePlan:'45,000', selMonths:'24',
+  jgPrice:'1,100,000', jgInst:'0', jgRate:'0', mvno:'25,000', jgOther:'0',
+  dir:'receive', sjPrice:'100,000', sjExtra:'0', sjInst:'0', sjRate:'5.9', sjDisc:'gongsi',
+  highPlan:'100,000', highMonths:'6', plan2:'50,000', plan2Months:'6', lost:'0', penalty:'0', sjOther:'0',
+  ad1n:'부가서비스 1 (예시)', ad1f:'9,900', ad1m:'3',
+  ad2n:'부가서비스 2 (예시)', ad2f:'5,500', ad2m:'3',
+  ad3n:'', ad3f:'0', ad3m:'0'
+};
+var FIELDS = Object.keys(EXAMPLE).filter(function(k){ return k !== 'dir'; });
+
+function val(id){ var v = ($(id).value || '').replace(/[^0-9.]/g, ''); var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function intv(id){ return Math.max(0, Math.round(val(id))); }
+function won(n){ var r = Math.round(n); return (r < 0 ? '-' : '') + Math.abs(r).toLocaleString('ko-KR') + '원'; }
+function manwon(n){ var r = Math.round(Math.abs(n) / 1000) / 10; return r.toLocaleString('ko-KR') + '만 원'; }
+
+function interest(P, n, annual){
+  if (P <= 0 || n <= 0 || annual <= 0) return 0;
+  var r = annual / 100 / 12;
+  var pay = P * r / (1 - Math.pow(1 + r, -n));
+  return pay * n - P;
+}
+
+// 단말 값을 달마다 나눔: 현금완납·차비는 첫 달, 할부는 원리금균등, 할부가 비교 기간보다 길면 남은 할부금은 마지막 달
+function sched(P, n, annual, N){
+  var a = []; for (var i = 0; i < N; i++) a.push(0);
+  if (P <= 0 || n <= 0){ a[0] += P; return a; }
+  var r = annual > 0 ? annual / 100 / 12 : 0;
+  var pay = r > 0 ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+  for (var m = 0; m < Math.min(n, N); m++) a[m] += pay;
+  if (n > N) a[N - 1] += pay * (n - N);
+  return a;
+}
+
+function calc(){
+  var N = intv('months'); if (N <= 0) N = 1;
+  var base = val('basePlan'), selM = intv('selMonths');
+  // ① 성지
+  var dir = $('dirReceive').checked ? -1 : 1;
+  var devA = dir * val('sjPrice') + val('sjExtra');
+  var intA = interest(devA, intv('sjInst'), val('sjRate'));
+  var disc = $('sjDisc').value === 'sel';
+  var high = val('highPlan'), M = Math.min(intv('highMonths'), N);
+  // 두 번째 조건: 'p2 이상' 하한이라 평소 요금제가 더 비싸면 평소 요금제
+  var p2in = val('plan2'), M2 = p2in > 0 ? Math.min(intv('plan2Months'), N - M) : 0;
+  var p2 = Math.max(p2in, base);
+  var lost = val('lost'), otherA = val('penalty') + val('sjOther');
+  var ads = ['1','2','3'].map(function(i){ return [val('ad' + i + 'f'), intv('ad' + i + 'm')]; });
+  // ②·③ 자급제
+  var devJ = val('jgPrice');
+  var intJ = interest(devJ, intv('jgInst'), val('jgRate'));
+  var otherJ = val('jgOther'), mv = val('mvno');
+  var mo = {aDev: sched(devA, intv('sjInst'), val('sjRate'), N), jDev: sched(devJ, intv('jgInst'), val('jgRate'), N),
+    aPlan: [], aFee: [], aAdd: [], aEtc: [], bFee: [], cFee: []};
+  mo.jDev[0] += otherJ;
+  var feeA = 0, addA = 0, feeB = 0, feeC = 0;
+  for (var m = 1; m <= N; m++){
+    var pl = m <= M ? high : (m <= M + M2 ? p2 : base);
+    var f = pl * ((disc && m <= selM) ? 0.75 : 1);
+    mo.aPlan.push(pl);
+    var ad = 0; ads.forEach(function(x){ if (m <= x[1]) ad += x[0]; });
+    var fb = base * (m <= selM ? 0.75 : 1);
+    mo.aFee.push(f); mo.aAdd.push(ad); mo.aEtc.push(lost + (m === 1 ? otherA : 0));
+    mo.bFee.push(fb); mo.cFee.push(mv);
+    feeA += f; addA += ad; feeB += fb; feeC += mv;
+  }
+  var lostA = lost * N;
+  var totA = devA + intA + feeA + addA + lostA + otherA;
+  var totB = devJ + intJ + feeB + otherJ;
+  var totC = devJ + intJ + feeC + otherJ;
+  return {N:N, M:M, M2:M2, p2:p2, base:base, high:high, disc:disc, selM:selM, mo:mo,
+    A:{dev:devA, int:intA, fee:feeA, add:addA, lost:lostA, other:otherA, tot:totA},
+    B:{dev:devJ, int:intJ, fee:feeB, add:0, lost:0, other:otherJ, tot:totB},
+    C:{dev:devJ, int:intJ, fee:feeC, add:0, lost:0, other:otherJ, tot:totC}};
+}
+
+function render(){
+  var r = calc();
+  $('totA').textContent = won(r.A.tot); $('totB').textContent = won(r.B.tot); $('totC').textContent = won(r.C.tot);
+  $('subA').textContent = r.N + '개월 · 월평균 ' + won(r.A.tot / r.N);
+  $('subB').textContent = r.N + '개월 · 월평균 ' + won(r.B.tot / r.N);
+  $('subC').textContent = r.N + '개월 · 월평균 ' + won(r.C.tot / r.N);
+  var list = [['A', r.A.tot], ['B', r.B.tot], ['C', r.C.tot]];
+  var min = Math.min(r.A.tot, r.B.tot, r.C.tot);
+  list.forEach(function(x){
+    var best = Math.abs(x[1] - min) < 1;
+    $('best' + x[0]).hidden = !best;
+    $('card' + x[0]).classList.toggle('best', best);
+  });
+  function cmp(other, name){
+    var d = other - r.A.tot;
+    if (Math.abs(d) < 1) return name + '과 같습니다';
+    return name + '보다 ' + manwon(d) + ' ' + (d > 0 ? '적게 냅니다' : '더 냅니다');
+  }
+  $('verdict').textContent = r.N + '개월 동안 ① 성지는 ' + cmp(r.B.tot, '② 자급제+선택약정') + '. ' + cmp(r.C.tot, '③ 자급제+알뜰폰') + '.';
+  // 자급제폰이 얼마 이하면 성지보다 싼지(할부 이자는 지금 값 그대로 둠)
+  var restB = r.B.tot - r.B.dev, restC = r.C.tot - r.C.dev;
+  var beB = r.A.tot - restB, beC = r.A.tot - restC;
+  function be(v){ return v > 0 ? won(v) : '없음(0원이어도 성지가 적게 냄)'; }
+  $('breakeven').textContent = '성지와 같아지는 자급제폰 가격: ② 선택약정 ' + be(beB) + ' · ③ 알뜰폰 ' + be(beC) + '. 자급제폰을 이보다 싸게 사면 자급제가 적게 냅니다.';
+
+  var rows = [
+    ['단말 (차비는 마이너스)', 'dev'], ['할부 이자', 'int'], ['통신 요금', 'fee'], ['의무 부가서비스', 'add'],
+    ['잃는 결합 할인', 'lost'], ['위약금·유심 등 기타', 'other'], ['합계', 'tot']
+  ];
+  var html = '';
+  rows.forEach(function(x){
+    html += '<tr' + (x[1] === 'tot' ? ' class="total"' : '') + '><td>' + x[0] + '</td><td class="n">' + won(r.A[x[1]]) + '</td><td class="n">' + won(r.B[x[1]]) + '</td><td class="n">' + won(r.C[x[1]]) + '</td></tr>';
+  });
+  $('detail').innerHTML = html;
+  function rng(a, b){ return a === b ? a + '개월' : a + '~' + b + '개월'; }
+  // 같은 요금이 이어지는 달을 한 구간으로 묶음
+  var seg = [], pl = r.mo.aPlan, s0 = 0;
+  for (var q = 1; q <= pl.length; q++){
+    if (q === pl.length || pl[q] !== pl[s0]){ seg.push(rng(s0 + 1, q) + ' ' + won(pl[s0])); s0 = q; }
+  }
+  var flowA = seg.join(', ');
+  $('flow').textContent = '① 요금 흐름: ' + flowA + (r.disc ? ' (선택약정 25% 할인 전 금액, ' + r.selM + '개월까지 할인)' : ' (공시지원금이라 할인 없음)') +
+    ' · ② 요금: ' + won(r.base) + '에 ' + r.selM + '개월 동안 25% 할인' + ' · ③ 요금: ' + won(val('mvno')) + ' × ' + r.N + '개월';
+  renderMonthly(r);
+  save();
+}
+
+function renderMonthly(r){
+  var mo = r.mo, N = r.N;
+  function add(a, b){ return a.map(function(v, i){ return v + b[i]; }); }
+  function cum(a){ var s = 0; return a.map(function(v){ s += v; return s; }); }
+  var aSum = add(add(add(mo.aDev, mo.aFee), mo.aAdd), mo.aEtc);
+  var bSum = add(mo.jDev, mo.bFee), cSum = add(mo.jDev, mo.cFee);
+  var cA = cum(aSum), cB = cum(bSum), cC = cum(cSum);
+  var cols = [
+    {g:'sj', h:'단말', a:mo.aDev},
+    {g:'sj', h:'요금', a:mo.aFee, keep:1},
+    {g:'sj', h:'부가서비스', a:mo.aAdd},
+    {g:'sj', h:'기타', a:mo.aEtc},
+    {g:'sj', h:'월 합계', a:aSum, keep:1, s:1},
+    {g:'jd', h:'단말·개통', a:mo.jDev},
+    {g:'jg', h:'요금', a:mo.bFee, keep:1},
+    {g:'jg', h:'월 합계', a:bSum, keep:1, s:1},
+    {g:'mv', h:'요금', a:mo.cFee, keep:1},
+    {g:'mv', h:'월 합계', a:cSum, keep:1, s:1},
+    {g:'cum', h:'①', a:cA, keep:1, c:'A'},
+    {g:'cum', h:'②', a:cB, keep:1, c:'B'},
+    {g:'cum', h:'③', a:cC, keep:1, c:'C'}
+  ].filter(function(c){ return c.keep || c.a.some(function(v){ return Math.abs(v) >= 0.5; }); });
+  cols.forEach(function(c, i){ c.gs = i === 0 || cols[i - 1].g !== c.g; });
+  var GN = {sj:'① 성지', jd:'자급제 ②·③', jg:'② 자급제+선택약정', mv:'③ 자급제+알뜰폰', cum:'누적 (지금까지 낸 돈)'};
+  var groups = [];
+  cols.forEach(function(c){ var g = groups[groups.length - 1]; if (g && g.g === c.g) g.n++; else groups.push({g:c.g, n:1}); });
+  var h = '<tr class="grp"><th class="mcol" rowspan="2" scope="col">월</th>';
+  groups.forEach(function(g){ h += '<th colspan="' + g.n + '" class="gs g-' + g.g + '" scope="colgroup">' + GN[g.g] + '</th>'; });
+  h += '</tr><tr>';
+  cols.forEach(function(c){ h += '<th scope="col"' + (c.gs ? ' class="gs"' : '') + '>' + c.h + '</th>'; });
+  $('mhead').innerHTML = h + '</tr>';
+  function n0(v){ var x = Math.round(v); return x === 0 ? '0' : x.toLocaleString('ko-KR'); }
+  var body = '';
+  for (var i = 0; i < N; i++){
+    var mn = Math.min(cA[i], cB[i], cC[i]);
+    var sw = i > 0 && mo.aPlan[i] !== mo.aPlan[i - 1];
+    body += '<tr' + (sw ? ' class="switch"' : '') + '><th scope="row" class="mcol">' + (i + 1) + '</th>';
+    cols.forEach(function(c){
+      var cls = 'n' + (c.s ? ' s' : '') + (c.gs ? ' gs' : '');
+      if (c.c && Math.abs(c.a[i] - mn) < 1) cls += ' lead ' + c.c;
+      body += '<td class="' + cls + '">' + n0(c.a[i]) + '</td>';
+    });
+    body += '</tr>';
+  }
+  body += '<tr class="total"><th scope="row" class="mcol">합계</th>';
+  cols.forEach(function(c){
+    var v = c.c ? c.a[N - 1] : c.a.reduce(function(s, x){ return s + x; }, 0);
+    body += '<td class="n' + (c.gs ? ' gs' : '') + '">' + n0(v) + '</td>';
+  });
+  $('mbody').innerHTML = body + '</tr>';
+  $('h-month').textContent = N + '개월 월별 비교';
+  $('monthNote').textContent = '단위 원. 한 번 내는 돈(현금완납 단말, 차비, 유심, 위약금)은 첫 달에 넣었고, 할부가 비교 기간보다 길면 남은 할부금은 마지막 달에 넣었습니다.' +
+    (mo.aPlan.some(function(v, k){ return k > 0 && v !== mo.aPlan[k - 1]; }) ? ' 점선 아래 달부터 ① 성지의 요금제가 바뀝니다.' : '') +
+    ' 누적 칸에서 그달까지 가장 적게 낸 쪽을 굵게 표시합니다. 모든 달이 0원인 칸은 숨깁니다.';
+}
+
+// 쉼표를 넣으며 커서 자리 유지
+function formatMoney(el){
+  var start = el.selectionStart || 0;
+  var digitsBefore = el.value.slice(0, start).replace(/[^0-9]/g, '').length;
+  var raw = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+  var fmt = raw === '' ? '' : Number(raw).toLocaleString('ko-KR');
+  el.value = fmt;
+  var pos = 0, seen = 0;
+  while (pos < fmt.length && seen < digitsBefore){ if (/[0-9]/.test(fmt[pos])) seen++; pos++; }
+  try { el.setSelectionRange(pos, pos); } catch (e) {}
+}
+
+function load(){
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+  apply(s && typeof s === 'object' ? s : EXAMPLE);
+}
+function apply(o){
+  FIELDS.forEach(function(k){ if ($(k)) $(k).value = (o[k] != null ? o[k] : EXAMPLE[k]); });
+  (o.dir === 'pay' ? $('dirPay') : $('dirReceive')).checked = true;
+}
+function save(){
+  var o = {}; FIELDS.forEach(function(k){ o[k] = $(k).value; });
+  o.dir = $('dirPay').checked ? 'pay' : 'receive';
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+}
+
+document.querySelectorAll('input[data-money]').forEach(function(el){
+  el.addEventListener('input', function(){ formatMoney(el); render(); });
+});
+document.querySelectorAll('input:not([data-money]), select').forEach(function(el){
+  if (el.id === 'sheetCode') return;
+  el.addEventListener('input', render); el.addEventListener('change', render);
+});
+
+$('sheetApply').addEventListener('click', function(){
+  var parts = ($('sheetCode').value || '').replace(/\s/g, '').split('/');
+  var pick = parts.length > 1 ? parseInt($('sheetPick').value, 10) : 0;
+  var s = parts[Math.min(pick, parts.length - 1)] || '';
+  var m = s.match(/^차비(\d+(?:\.\d+)?)$/), msg = $('sheetMsg');
+  var dir, amt;
+  if (m){ dir = 'receive'; amt = parseFloat(m[1]); }
+  else if ((m = s.match(/^(-?\d+(?:\.\d+)?)$/))){ amt = parseFloat(m[1]); dir = amt < 0 ? 'receive' : 'pay'; amt = Math.abs(amt); }
+  if (dir == null){ msg.textContent = '숫자나 "차비20"처럼 넣어 주세요. 단위는 만 원이에요.'; msg.className = 'msg err'; return; }
+  var w = Math.round(amt * 10000);
+  $('sjPrice').value = w.toLocaleString('ko-KR');
+  (dir === 'pay' ? $('dirPay') : $('dirReceive')).checked = true;
+  msg.textContent = (parts.length > 1 ? (pick === 1 ? '기기변경 ' : '번호이동 ') : '') + (dir === 'pay' ? '내는 돈 ' : '받는 돈(차비) ') + w.toLocaleString('ko-KR') + '원으로 넣었어요.';
+  msg.className = 'msg';
+  render();
+});
+$('sheetCode').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); $('sheetApply').click(); } });
+$('reset').addEventListener('click', function(){ try { localStorage.removeItem(KEY); } catch (e) {} apply(EXAMPLE); render(); });
+
+load();
+render();
+})();
+</script>
+</body>
+</html>
